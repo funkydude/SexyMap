@@ -34,6 +34,7 @@ mod.frame:SetScript("OnEvent", function(_, event, ...)
 	mod[event](sm, ...)
 end)
 
+local temporaryScale
 local profileName
 if RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() then
 	local characterName, characterSurname = UnitNameUnmodified("player")
@@ -117,7 +118,9 @@ mod.options = {
 			end,
 			set = function(info, v)
 				mod.db.scale = v
-				Minimap:SetScale(v)
+				if not temporaryScale then
+					mod.frame.SetScale(Minimap, v)
+				end
 			end,
 		},
 		northTag = {
@@ -530,7 +533,6 @@ function mod:SetupMap()
 
 	Minimap:RegisterForDrag("LeftButton")
 	Minimap:SetClampedToScreen(mod.db.clamp)
-	Minimap:SetScale(mod.db.scale or 1)
 	Minimap:SetMovable(not mod.db.lock)
 
 	if mod.db.rotate then
@@ -547,6 +549,12 @@ function mod:SetupMap()
 		f:StopMovingOrSizing()
 		local p, _, rp, x, y = Minimap:GetPoint()
 		mod.db.point, mod.db.relpoint, mod.db.x, mod.db.y = p, rp, x, y
+	end)
+
+	-- Set Scale
+	mod.frame.SetScale(Minimap, temporaryScale or mod.db.scale or 1)
+	hooksecurefunc(Minimap, "SetScale", function() -- Other non-minimap addons like to mess with this, if SexyMap is installed then clearly that's what the user wants to use
+		mod.frame.SetScale(Minimap, temporaryScale or mod.db.scale or 1)
 	end)
 
 	if mod.db.point then
@@ -581,6 +589,7 @@ end
 
 -- SexyMap:ExitHUD() -- Call this when you want to exit HUD mode
 function public:ExitHUD()
+	temporaryScale = nil
 	mod.frame.ClearAllPoints(Minimap)
 	mod.frame.SetPoint(Minimap, mod.db.point, UIParent, mod.db.relpoint, mod.db.x, mod.db.y)
 	mod.frame.SetScale(Minimap, mod.db.scale or (MinimapNorthTag and 1 or 1.1))
@@ -588,6 +597,18 @@ function public:ExitHUD()
 	Minimap:SetSize(140, 140)
 	Minimap:SetMovable(not mod.db.lock)
 	hijackClicksFrame:Show()
+end
+
+-- SexyMap:ApplyTemporaryScale(scale) -- Call this to temporarily scale the minimap without SexyMap reverting it
+function public:ApplyTemporaryScale(scale)
+	mod.frame.SetScale(Minimap, scale)
+	temporaryScale = scale
+end
+
+-- SexyMap:RemoveTemporaryScale() -- Call this to restore SexyMap's configured scale
+function public:RemoveTemporaryScale()
+	temporaryScale = nil
+	mod.frame.SetScale(Minimap, mod.db.scale or 1)
 end
 
 SexyMap = setmetatable({}, { __index = public, __newindex = function() end, __metatable = false })
