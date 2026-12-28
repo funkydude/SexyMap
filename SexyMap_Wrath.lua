@@ -584,7 +584,7 @@ end
 
 -- SexyMap:EnterHUD() -- Call this when you want to enter HUD mode
 function public:EnterHUD()
-	hijackClicksFrame:Hide()
+	-- Nothing to do on Classic, the click workaround frame only exists on mainline
 end
 
 -- SexyMap:ExitHUD() -- Call this when you want to exit HUD mode
@@ -596,7 +596,6 @@ function public:ExitHUD()
 	Minimap:SetClampedToScreen(mod.db.clamp)
 	Minimap:SetSize(140, 140)
 	Minimap:SetMovable(not mod.db.lock)
-	hijackClicksFrame:Show()
 end
 
 -- SexyMap:ApplyTemporaryScale(scale) -- Call this to temporarily scale the minimap without SexyMap reverting it
